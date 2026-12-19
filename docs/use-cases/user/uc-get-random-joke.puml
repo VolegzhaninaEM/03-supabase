@@ -23,6 +23,10 @@ else Доступна шутка из двух частей
 else После категории есть лишние слова, например /joke programming please
     bot --> user : "🤔 Не понял запрос.\nФормат: /joke или /joke <категория>\nНапример: /joke programming"
 else Категория неизвестна, например /joke foo
+    note right of bot
+        Если название категории длиннее 100 единиц UTF-16,
+        бот показывает его начало и многоточие.
+    end note
     bot --> user : "❌ Не знаю категорию «foo».\nДоступные темы: misc, programming, dark, pun, spooky, christmas.\nФормат: /joke или /joke <категория>\nНапример: /joke programming"
 else В выбранной категории нет безопасных шуток, например в programming
     bot --> user : "❌ Не нашёл шуток в категории «programming».\nФормат: /joke или /joke <категория>\nНапример: /joke programming"

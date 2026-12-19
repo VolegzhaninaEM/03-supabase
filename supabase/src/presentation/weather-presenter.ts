@@ -1,4 +1,5 @@
-import type { CurrentWeather } from "../adapters/weather-api-client.ts";
+import type { CurrentWeather } from "../command-types.ts";
+import { previewArgument } from "./preview-argument.ts";
 
 const example = "/weather Минск";
 const usage = `Формат: /weather <город>\nНапример: ${example}`;
@@ -9,7 +10,7 @@ export const weatherPresenter = {
   },
 
   cityNotFound(city: string): string {
-    return `❌ Не нашёл город «${city}».\n${usage}`;
+    return `❌ Не нашёл город «${previewArgument(city)}».\n${usage}`;
   },
 
   unavailable(): string {

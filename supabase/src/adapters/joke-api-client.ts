@@ -1,10 +1,8 @@
+import type { Joke } from "../command-types.ts";
+
 export const JOKE_NOT_FOUND = "JOKE_NOT_FOUND";
 const NO_MATCHING_JOKE_CODE = 106;
 const requestTimeoutMs = 5000;
-
-export type Joke =
-  | { type: "single"; text: string }
-  | { type: "twopart"; setup: string; delivery: string };
 
 function isNonEmptyText(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;

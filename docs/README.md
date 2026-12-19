@@ -210,6 +210,8 @@ curl -i -X POST "${PUBLIC_URL%/}/functions/v1/telegram-webhook" -d '{}'
 
 Маршрутизатор приводит имя команды к нижнему регистру, допускает суффикс `@имя_бота` и сводит пробельные символы в аргументах к одному пробелу. В личном чате команды `/convert`, `/weather` и `/joke` без аргументов могут добавить кнопку «Заполнить команду». Для ссылки адаптер запрашивает имя бота через `getMe` с тайм-аутом 3 секунды. При ошибке отправляется обычный текст.
 
+Если город не найден или категория шутки неизвестна, бот показывает в ошибке до 100 кодовых единиц UTF-16 введённого названия. При сокращении добавляется многоточие. Подсказка формата остаётся целиком.
+
 ## Архитектура и проверка
 
 - [Контекст](c4/context.puml) и [контейнеры](c4/container.puml) показывают внешние сервисы и границы функций.
@@ -217,9 +219,13 @@ curl -i -X POST "${PUBLIC_URL%/}/functions/v1/telegram-webhook" -d '{}'
 - [Локальная разработка](c4/deployment-development.puml) и [рабочее окружение](c4/deployment-production.puml) используют одни и те же Edge Functions. При локальной разработке Telegram доставляет обновления через Cloudflare Tunnel. Разработчик может обращаться к локальному шлюзу напрямую.
 - [Пример диалога](telegram-dialog.png) иллюстрирует работу в чате.
 
-Из корня репозитория выполните проверку типов и линтер.
+Общие типы [CurrentWeather и Joke](../supabase/src/command-types.ts) описывают данные, которые сценарии передают от адаптеров к презентерам. Презентеры импортируют типы из общего модуля. [previewArgument](../supabase/src/presentation/preview-argument.ts) ограничивает длину ввода в сообщениях об ошибках.
+
+Из корня репозитория запустите проверку типов, тесты презентеров и линтер. Тесты работают без токена и доступа к сети. Для точек входа исключено правило `no-import-prefix`, поскольку они импортируют `jsr:@supabase/server@^1` напрямую.
 
 ```sh
-deno check supabase/functions/*/index.ts
-deno lint supabase/functions supabase/src
+deno check --no-lock scripts/dev.ts supabase/functions/*/index.ts
+deno test --no-lock tests
+deno lint scripts supabase/src tests
+deno lint --rules-exclude=no-import-prefix supabase/functions
 ```

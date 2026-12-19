@@ -1,3 +1,4 @@
+import type { CurrentWeather } from "../command-types.ts";
 import { config } from "../config.ts";
 
 export const CITY_NOT_FOUND = "CITY_NOT_FOUND";
@@ -37,17 +38,6 @@ function validateFields(
     throw responseError(status, "INVALID_RESPONSE", `expected ${expected} in ${invalidFields.join(", ")}`);
   }
 }
-
-export type CurrentWeather = {
-  name: string;
-  country: string;
-  localTime: string;
-  condition: string;
-  temperature: number;
-  feelsLike: number;
-  windSpeed: number;
-  humidity: number;
-};
 
 export const weatherApiClient = {
   async getCurrentWeather(city: string): Promise<CurrentWeather> {

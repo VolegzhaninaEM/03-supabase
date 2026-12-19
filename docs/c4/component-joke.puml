@@ -10,7 +10,7 @@ System_Ext(jokes, "JokeAPI", "Предоставляет случайные шу
 Container_Boundary(backend, "telegram-webhook · Supabase Edge Function") {
     Boundary(presentation, "presentation") {
         Component(telegramWebhookRouter, "dispatchCommand", "TypeScript", "Распознаёт /joke и разбирает аргументы.")
-        Component(jokePresenter, "jokePresenter", "TypeScript", "Оформляет шутку из одной или двух частей, подсказку со списком тем и сообщения об ошибках.")
+        Component(jokePresenter, "jokePresenter", "TypeScript", "Оформляет шутку из одной или двух частей, подсказку со списком тем и сообщения об ошибках. В сообщении об ошибке сокращает длинное название категории.")
     }
     Boundary(application, "application") {
         Component(jokeUseCase, "jokeUseCase", "TypeScript", "Проверяет формат и тему до запроса к JokeAPI. Выбирает Any для /joke и /joke any и определяет ответ.")
@@ -25,7 +25,7 @@ Container_Boundary(backend, "telegram-webhook · Supabase Edge Function") {
 Rel(telegramWebhookRouter, jokeUseCase, "Передаёт chatId, категорию и признак лишних аргументов и данные черновика при наличии")
 Rel(jokeUseCase, jokeApiClient, "Запрашивает шутку из выбранной категории или Any")
 Rel(jokeApiClient, jokes, "Запрашивает шутку в безопасном режиме", "GET /joke/{category}?safe-mode")
-Rel(jokeUseCase, jokePresenter, "Получает шутку, подсказку или сообщение об ошибке в виде текста")
+Rel(jokeUseCase, jokePresenter, "Передаёт Joke или данные для подсказки и получает текст")
 Rel(jokeUseCase, telegramDeliveryUseCase, "Передаёт получателя, текст и необязательные данные черновика")
 Rel(telegramDeliveryUseCase, telegramApiClient, "Передаёт сообщение и данные черновика")
 Rel(telegramApiClient, telegram, "Узнаёт имя бота для ссылки и отправляет сообщение", "GET /getMe, POST /sendMessage")

@@ -1,8 +1,8 @@
-import type { Joke } from "../adapters/joke-api-client.ts";
+import type { Joke } from "../command-types.ts";
+import { previewArgument } from "./preview-argument.ts";
 
 const example = "/joke programming";
 const formatHint = `Формат: /joke или /joke <категория>\nНапример: ${example}`;
-const maxCategoryPreviewLength = 100;
 
 export const jokePresenter = {
   joke(joke: Joke): string {
@@ -14,10 +14,7 @@ export const jokePresenter = {
   },
 
   unknownCategory(category: string, categories: readonly string[]): string {
-    const preview = category.length > maxCategoryPreviewLength
-      ? `${category.slice(0, maxCategoryPreviewLength).toWellFormed()}…`
-      : category;
-    return `❌ Не знаю категорию «${preview}».\nДоступные темы: ${categories.join(", ")}.\n${formatHint}`;
+    return `❌ Не знаю категорию «${previewArgument(category)}».\nДоступные темы: ${categories.join(", ")}.\n${formatHint}`;
   },
 
   noJokeInCategory(category: string): string {
