@@ -440,6 +440,9 @@
     },
     "telegram-webhook": {
       "verify_jwt": false
+    },
+    "health": {
+      "verify_jwt": false
     }
   },
   "edge_runtime": {
