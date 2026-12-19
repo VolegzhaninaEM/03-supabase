@@ -1,12 +1,44 @@
 {
   "tasks": {
-    "dev:tunnel": "cloudflared tunnel --url http://127.0.0.1:54321",
-    "dev:start": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,supavisor",
-    "dev:stop": "supabase stop",
-    "dev:reset": "supabase stop --no-backup",
-    "dev:restart": "deno task dev:stop && deno task dev:start",
-    "dev:set-webhook": "curl -fsS -X POST http://127.0.0.1:54321/functions/v1/set-webhook",
-    "status": "supabase status",
-    "logs": "docker logs --tail 50 -f supabase_edge_runtime_03-supabase"
+    "dev:start": {
+      "description": "Full launch, safe to repeat: reuses a running tunnel, restarts the stack only when needed, registers the webhook only for a new tunnel address (flags: --restart, --no-webhook)",
+      "command": "deno run --allow-run=deno,sh,pgrep --allow-read=supabase/functions/.env,supabase/.temp --allow-write=supabase/functions/.env,supabase/.temp --allow-net=127.0.0.1 scripts/dev.ts"
+    },
+    "dev:up": {
+      "description": "Start the minimal local Supabase stack (db, kong, edge runtime, studio, logs); env comes from supabase/functions/.env",
+      "command": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,supavisor"
+    },
+    "dev:stack:down": {
+      "description": "Stop only the local stack, keep data volumes (dev:start uses this one to restart the stack without losing the tunnel)",
+      "command": "supabase stop"
+    },
+    "dev:down": {
+      "description": "Stop everything: the local stack (data kept) and the background tunnel",
+      "dependencies": ["dev:stack:down", "dev:tunnel:stop"]
+    },
+    "dev:reset": {
+      "description": "Stop the local stack and delete all data volumes",
+      "command": "supabase stop --no-backup"
+    },
+    "dev:tunnel": {
+      "description": "Open a public Cloudflare quick tunnel to the local API in the foreground (dev:start runs this one in the background)",
+      "command": "cloudflared tunnel --url http://127.0.0.1:54321"
+    },
+    "dev:tunnel:stop": {
+      "description": "Stop the background Cloudflare tunnel",
+      "command": "pkill -f 'cloudflared tunnel --url' || echo 'tunnel was not running'"
+    },
+    "dev:webhook": {
+      "description": "Register the tunnel address as the Telegram webhook (set-webhook function)",
+      "command": "curl -s http://127.0.0.1:54321/functions/v1/set-webhook"
+    },
+    "dev:fn": {
+      "description": "Edit functions with hot reload: serve them from the terminal (replaces the Edge Runtime from dev:up; env from supabase/functions/.env)",
+      "command": "supabase functions serve"
+    },
+    "dev:fn:debug": {
+      "description": "Same as dev:fn plus a V8 debugger on port 8083: attach WebStorm/VS Code/Chrome and set breakpoints",
+      "command": "supabase functions serve --inspect-mode run"
+    }
   }
 }

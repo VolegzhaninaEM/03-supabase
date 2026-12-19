@@ -22,6 +22,25 @@ async function getDraftMarkup(apiUrl: string, draft: Draft) {
 
 export const validWebhookSecret = /^[A-Za-z0-9_-]{1,256}$/.test(config.telegramWebhookSecret ?? "");
 
+export class TelegramSettingError extends Error {}
+
+async function resolveTunnelIPv4(host: string): Promise<string> {
+  const response = await fetch(`https://cloudflare-dns.com/dns-query?name=${host}&type=A`, {
+    headers: { Accept: "application/dns-json" },
+    signal: AbortSignal.timeout(4000),
+  });
+  if (response.ok) {
+    const dns = await response.json();
+    for (const record of dns.Answer ?? []) {
+      if (dns.Status === 0 && record.type === 1 && record.name?.replace(/\.$/, "") === host &&
+        typeof record.data === "string" && /^\d{1,3}(\.\d{1,3}){3}$/.test(record.data)) {
+        return record.data;
+      }
+    }
+  }
+  throw new TelegramSettingError("Cloudflare DNS returned no tunnel IPv4 address");
+}
+
 async function registerSetting(apiUrl: string, method: "setWebhook" | "setMyCommands", payload: object) {
   const response = await fetch(`${apiUrl}/${method}`, {
     method: "POST",
@@ -30,7 +49,13 @@ async function registerSetting(apiUrl: string, method: "setWebhook" | "setMyComm
     signal: AbortSignal.timeout(8000),
   });
   const result = await response.json();
-  if (!response.ok || result?.ok !== true) throw new Error(`Telegram rejected ${method}`);
+  if (!response.ok || result?.ok !== true) {
+    let reason = typeof result?.description === "string" ? result.description : "Request rejected";
+    for (const secret of [config.telegramToken, config.telegramWebhookSecret]) {
+      if (secret) reason = reason.replaceAll(secret, "[redacted]");
+    }
+    throw new TelegramSettingError(`Telegram ${method} (HTTP ${response.status}): ${reason.slice(0, 300)}`);
+  }
   return result;
 }
 
@@ -39,10 +64,18 @@ export const telegramApiClient = {
 
   async setWebhook(webhookUrl: string) {
     if (!validWebhookSecret) throw new Error("Invalid TELEGRAM_WEBHOOK_SECRET");
-    return await registerSetting(this.apiUrl, "setWebhook", {
-      url: webhookUrl,
-      secret_token: config.telegramWebhookSecret,
-    });
+    const payload = { url: webhookUrl, secret_token: config.telegramWebhookSecret };
+    try {
+      return await registerSetting(this.apiUrl, "setWebhook", payload);
+    } catch (error) {
+      const host = new URL(webhookUrl).hostname;
+      if (!(error instanceof TelegramSettingError) || !/failed to resolve host/i.test(error.message) ||
+        !/^[a-z0-9-]+\.trycloudflare\.com$/.test(host)) throw error;
+
+      // Keep the hostname for TLS when Telegram cannot resolve a new Quick Tunnel.
+      const ip_address = await resolveTunnelIPv4(host);
+      return await registerSetting(this.apiUrl, "setWebhook", { ...payload, ip_address });
+    }
   },
 
   setMyCommands(commands: readonly BotCommand[]) {
