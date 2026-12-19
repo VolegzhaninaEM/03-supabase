@@ -2,9 +2,10 @@
 !include <C4/C4_Context>
 !pragma layout smetana
 
-title C4 · Контекст · Telegram-бот · Целевое состояние
+title C4 · Контекст · Telegram-бот
 LAYOUT_LEFT_RIGHT()
 
+Person(operator, "Разработчик", "Настраивает вебхук.")
 Person(user, "Пользователь Telegram", "Пользуется ботом в чате.")
 System(bot, "Telegram-бот", "Показывает команды, сообщает текущую погоду, конвертирует валюты, присылает шутки и фото собак.")
 System_Ext(telegram, "Telegram", "Связывает чат пользователя с ботом.")
@@ -13,9 +14,10 @@ System_Ext(rates, "Frankfurter", "Предоставляет обменные к
 System_Ext(jokes, "JokeAPI", "Предоставляет случайные шутки по категориям.")
 System_Ext(dogs, "Dog CEO", "Предоставляет фотографии собак.")
 
+Rel(operator, bot, "Запускает регистрацию")
 Rel(user, bot, "Отправляет команды и получает ответы", "Через Telegram")
 Rel(telegram, bot, "Доставляет сообщения")
-Rel(bot, telegram, "Отправляет ответы в чат")
+Rel(bot, telegram, "Регистрирует адрес и отправляет ответы в чат")
 Rel(bot, weather, "Запрашивает текущую погоду по городу")
 Rel(bot, rates, "Запрашивает курс валютной пары")
 Rel(bot, jokes, "Запрашивает случайную шутку в безопасном режиме")

@@ -2,29 +2,38 @@
 !include <C4/C4_Deployment>
 !pragma layout smetana
 
-title C4 · Развёртывание · Локальная разработка · Целевое состояние
+title C4 · Развёртывание · Локальная разработка · Cloudflare Tunnel и Supabase
 
 Deployment_Node(telegramCloud, "Облако Telegram") {
     Container_Ext(telegram, "Telegram Bot API", "Управляемый сервис", "Доставляет обновления на зарегистрированный URL и принимает вызовы Bot API.")
 }
 
-Deployment_Node(cloudflare, "Cloudflare Edge", "Публичный HTTPS-адрес *.trycloudflare.com")
 System_Ext(weather, "WeatherAPI", "api.weatherapi.com")
 System_Ext(rates, "Frankfurter", "api.frankfurter.dev")
 System_Ext(jokes, "JokeAPI", "v2.jokeapi.dev")
 System_Ext(dogs, "Dog CEO", "dog.ceo и images.dog.ceo")
 
-Deployment_Node(workstation, "Компьютер разработчика", "Локальная среда") {
-    Deployment_Node(tunnel, "cloudflared", "Клиент Cloudflare Tunnel", "pnpm run tunnel. Передаёт запросы на 127.0.0.1:3002.")
-    Deployment_Node(node, "Локальный процесс бота", "Node.js", "Запускается через pnpm start.") {
-        Container(backend, "HTTP-бэкенд", "Node.js, Hono", "Обрабатывает обновления Telegram и отправляет ответы.")
+Deployment_Node(cloudflare, "Cloudflare Edge", "Публичный HTTPS-адрес *.trycloudflare.com")
+Deployment_Node(workstation, "Компьютер разработчика") {
+    Deployment_Node(tunnel, "cloudflared", "Клиент Cloudflare Tunnel")
+    Deployment_Node(stack, "Локальный стек Supabase") {
+        Container(gateway, "API Gateway", "HTTP · 127.0.0.1:54321", "Направляет запросы к Edge Functions.")
+        Deployment_Node(runtime, "Edge Runtime") {
+            Container(setup, "set-webhook", "TypeScript", "Формирует адрес вебхука из PUBLIC_URL.")
+            Container(backend, "telegram-webhook", "TypeScript", "Проверяет секрет и вызывает dispatchCommand.")
+        }
     }
 }
 
-Rel(telegram, cloudflare, "Доставляет POST /telegram/webhook", "HTTPS")
-Rel(cloudflare, tunnel, "Передаёт вебхук по туннелю", "HTTP/2 поверх TLS")
-Rel_R(tunnel, backend, "Передаёт POST /telegram/webhook", "HTTP")
-Rel(backend, telegram, "Регистрирует вебхук и меню команд, отправляет текст и фото", "Исходящий HTTPS")
+Person(dev, "Разработчик")
+Rel(dev, gateway, "Запускает регистрацию локально", "HTTP")
+Rel(gateway, setup, "/functions/v1/set-webhook")
+Rel(setup, telegram, "Регистрирует публичный URL туннеля и секрет", "HTTPS · setWebhook")
+Rel(telegram, cloudflare, "Доставляет обновления", "HTTPS POST")
+Rel(cloudflare, tunnel, "Передаёт запрос по туннелю")
+Rel(tunnel, gateway, "Сохраняет путь запроса", "HTTP")
+Rel(gateway, backend, "POST /functions/v1/telegram-webhook")
+Rel(backend, telegram, "Отправляет текст и фото", "HTTPS")
 Rel(backend, weather, "Запрашивает текущую погоду", "Исходящий HTTPS")
 Rel(backend, rates, "Запрашивает курс", "Исходящий HTTPS")
 Rel(backend, jokes, "Запрашивает шутку в безопасном режиме", "Исходящий HTTPS")

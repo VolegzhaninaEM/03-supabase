@@ -2,47 +2,40 @@
 !include <C4/C4_Component>
 !pragma layout smetana
 
-title C4 · Компоненты · HTTP-бэкенд · Целевое состояние
+title C4 · Обработка входящих сообщений
 
-System_Ext(telegram, "Telegram", "Доставляет обновления и принимает вызовы Bot API.")
+System_Ext(telegram, "Telegram", "Доставляет обновления и принимает ответы.")
+Container_Ext(setup, "set-webhook", "Supabase Edge Function", "Отдельно регистрирует URL и секрет в Telegram.")
 
-Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
-    Component(entry, "src/index.mjs", "Node.js", "Запускает HTTP-сервер и инициирует регистрацию бота.")
-
+Container_Boundary(backend, "telegram-webhook · Supabase Edge Function") {
+    Component(entry, "handleTelegramWebhook", "TypeScript", "Проверяет метод и формат обновления. Передаёт задачу в EdgeRuntime.waitUntil.")
     Boundary(presentation, "presentation") {
-        Component(httpApp, "httpApp", "Hono", "Подключает маршрут вебхука и обрабатывает неизвестные HTTP-пути.")
-        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Разбирает команды Telegram и передаёт поля сценариям.")
-        Component(presenters, "Presenter'ы команд", "JavaScript", "Оформляют тексты ответов.")
-        Component(botCommandMenu, "bot-command-menu.mjs", "JavaScript", "Формирует описания для меню Telegram и предоставляет примеры команд.")
+        Component(router, "dispatchCommand", "TypeScript", "Разбирает команду и аргументы.")
+        Component(presenters, "Презентеры", "TypeScript", "Формируют ответы на русском языке.")
+        Component(menu, "bot-command-menu.ts", "TypeScript", "Хранит описания и примеры.")
     }
     Boundary(application, "application") {
-        Component(commands, "Сценарии команд", "JavaScript", "Проверяют входные данные, выбирают ответ и получателя.")
-        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Проверяет секрет вебхука, регистрирует бота и передаёт ответ адаптеру.")
+        Component(commands, "Сценарии команд", "TypeScript", "Проверяют параметры и выбирают ответ.")
+        Component(delivery, "telegramDeliveryUseCase", "TypeScript", "Проверяет секрет и передаёт ответ адаптеру.")
     }
     Boundary(adapters, "adapters") {
-        Component(providerClients, "Клиенты поставщиков данных", "JavaScript", "Обращаются к Frankfurter, WeatherAPI, JokeAPI и Dog CEO.")
-        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Узнаёт имя бота для ссылок на черновики. Отправляет сообщения и фото через Bot API.")
+        Component(clients, "Клиенты внешних API", "TypeScript", "Frankfurter, WeatherAPI, JokeAPI и Dog CEO.")
+        Component(api, "telegramApiClient", "TypeScript", "Получает имя бота, отправляет текст и фото.")
     }
 }
 
-Rel(entry, httpApp, "Запускает")
-Rel(entry, telegramWebhookRouter, "Инициирует регистрацию вебхука и меню команд")
-Rel(telegram, httpApp, "Доставляет обновление", "POST /telegram/webhook")
-Rel(httpApp, telegramWebhookRouter, "Направляет запрос")
-Rel(telegramWebhookRouter, commands, "Передаёт поля команды в execute()")
-Rel(telegramWebhookRouter, botCommandMenu, "Получает меню и примеры команд для черновиков")
-Rel(telegramWebhookRouter, telegramDeliveryUseCase, "Передаёт URL вебхука и готовое меню при регистрации, поручает проверку секрета")
-Rel(commands, presenters, "Получают текст ответа")
-Rel(commands, providerClients, "Получают данные для ответа")
-Rel(commands, telegramDeliveryUseCase, "Передают получателя, ответ и данные черновика при наличии")
-Rel(telegramDeliveryUseCase, telegramApiClient, "Передаёт вебхук и меню на регистрацию, передаёт ответы")
-Rel(telegramApiClient, telegram, "Вызывает Bot API", "HTTPS, JSON")
-
-note right of commands
-  Отдельные диаграммы показывают приветствие,
-  подсказку, конвертацию валют, текущую погоду,
-  случайную шутку и случайное фото собаки.
-end note
+Rel(setup, telegram, "setWebhook")
+Rel(telegram, entry, "POST /functions/v1/telegram-webhook")
+Rel(entry, delivery, "authorizeWebhook")
+Rel(entry, router, "Передаёт текстовое сообщение")
+Rel(router, commands, "execute")
+Rel(router, menu, "Выбирает черновик")
+Rel(presenters, menu, "Получают примеры")
+Rel(commands, presenters, "Форматируют ответ")
+Rel(commands, clients, "Запрашивают данные")
+Rel(commands, delivery, "sendReply")
+Rel(delivery, api, "Передаёт ответ")
+Rel(api, telegram, "getMe, sendMessage, sendPhoto")
 
 SHOW_LEGEND()
 @enduml

@@ -7,18 +7,18 @@ title C4 · Компоненты · Текущая погода
 System_Ext(telegram, "Telegram", "Принимает ответы бота.")
 System_Ext(weather, "WeatherAPI", "Публикует текущие погодные данные.")
 
-Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
+Container_Boundary(backend, "telegram-webhook · Supabase Edge Function") {
     Boundary(presentation, "presentation") {
-        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Разбирает команду Telegram.")
-        Component(weatherPresenter, "weatherPresenter", "JavaScript", "Оформляет данные о погоде и подсказки.")
+        Component(telegramWebhookRouter, "dispatchCommand", "TypeScript", "Разбирает команду Telegram.")
+        Component(weatherPresenter, "weatherPresenter", "TypeScript", "Оформляет данные о погоде и подсказки.")
     }
     Boundary(application, "application") {
-        Component(weatherUseCase, "weatherUseCase", "JavaScript", "Проверяет название города и выбирает ответ по результату запроса.")
-        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Передаёт ответ адаптеру Telegram.")
+        Component(weatherUseCase, "weatherUseCase", "TypeScript", "Проверяет название города и выбирает ответ по результату запроса.")
+        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "TypeScript", "Передаёт ответ адаптеру Telegram.")
     }
     Boundary(adapters, "adapters") {
-        Component(weatherApiClient, "weatherApiClient", "JavaScript", "Получает текущую погоду и распознаёт неизвестный город.")
-        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Узнаёт имя бота и добавляет ссылку на черновик к текстовому ответу.")
+        Component(weatherApiClient, "weatherApiClient", "TypeScript", "Получает текущую погоду и распознаёт неизвестный город.")
+        Component(telegramApiClient, "telegramApiClient", "TypeScript", "Узнаёт имя бота и добавляет ссылку на черновик к текстовому ответу.")
     }
 }
 

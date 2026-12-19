@@ -2,24 +2,24 @@
 !include <C4/C4_Component>
 !pragma layout smetana
 
-title C4 · Компоненты · Приветствие и подсказка · Целевое состояние
+title C4 · Компоненты · Приветствие и подсказка
 
 System_Ext(telegram, "Telegram", "Принимает ответы бота.")
 
-Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
+Container_Boundary(backend, "telegram-webhook · Supabase Edge Function") {
     Boundary(presentation, "presentation") {
-        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Разбирает команду Telegram.")
-        Component(startPresenter, "startPresenter", "JavaScript", "Оформляет приветствие.")
-        Component(unknownCommandPresenter, "unknownCommandPresenter", "JavaScript", "Оформляет подсказку.")
-        Component(botCommandMenu, "bot-command-menu.mjs", "JavaScript", "Предоставляет описания и примеры команд.")
+        Component(telegramWebhookRouter, "dispatchCommand", "TypeScript", "Разбирает команду Telegram.")
+        Component(startPresenter, "startPresenter", "TypeScript", "Оформляет приветствие.")
+        Component(unknownCommandPresenter, "unknownCommandPresenter", "TypeScript", "Оформляет подсказку.")
+        Component(botCommandMenu, "bot-command-menu.ts", "TypeScript", "Предоставляет описания и примеры команд.")
     }
     Boundary(application, "application") {
-        Component(startUseCase, "startUseCase", "JavaScript", "Отправляет приветствие.")
-        Component(unknownCommandUseCase, "unknownCommandUseCase", "JavaScript", "Отправляет подсказку.")
-        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Передаёт ответ адаптеру Telegram.")
+        Component(startUseCase, "startUseCase", "TypeScript", "Отправляет приветствие.")
+        Component(unknownCommandUseCase, "unknownCommandUseCase", "TypeScript", "Отправляет подсказку.")
+        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "TypeScript", "Передаёт ответ адаптеру Telegram.")
     }
     Boundary(adapters, "adapters") {
-        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Отправляет ответ через Bot API.")
+        Component(telegramApiClient, "telegramApiClient", "TypeScript", "Отправляет ответ через Bot API.")
     }
 }
 

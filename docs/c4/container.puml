@@ -2,7 +2,7 @@
 !include <C4/C4_Container>
 !pragma layout smetana
 
-title C4 · Контейнеры · Telegram-бот · Целевое состояние
+title C4 · Контейнеры · Telegram-бот
 LAYOUT_LEFT_RIGHT()
 skinparam ranksep 95
 
@@ -16,11 +16,13 @@ System_Ext(jokes, "JokeAPI", "Возвращает случайную шутку
 System_Ext(dogs, "Dog CEO", "Возвращает ссылки на фото и отдаёт изображения.")
 
 System_Boundary(bot, "Telegram-бот") {
-    Container(backend, "HTTP-бэкенд", "Node.js, Hono", "Обрабатывает команды, отправляет текстовые ответы, в том числе шутки, и фото собак.")
+    Container(setup, "set-webhook", "Supabase Edge Function", "Формирует адрес из PUBLIC_URL.")
+    Container(backend, "telegram-webhook", "Supabase Edge Function", "Обрабатывает команды, отправляет текстовые ответы, в том числе шутки, и фото собак.")
 }
 
-Rel(telegramWebhook, backend, "Доставляет обновления", "HTTPS, POST /telegram/webhook")
-Rel(backend, telegramApi, "Регистрирует вебхук и меню, отправляет ответы", "HTTPS, JSON")
+Rel(setup, telegramApi, "Регистрирует адрес и секрет", "setWebhook")
+Rel(telegramWebhook, backend, "Доставляет обновления", "HTTPS, POST /functions/v1/telegram-webhook")
+Rel(backend, telegramApi, "Запрашивает имя бота и отправляет ответы", "HTTPS, JSON")
 Rel(backend, weather, "Запрашивает текущую погоду по городу", "HTTPS, JSON")
 Rel(backend, rates, "Запрашивает курс валютной пары", "HTTPS, JSON")
 Rel(backend, jokes, "Запрашивает шутку в безопасном режиме", "HTTPS, JSON")

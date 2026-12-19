@@ -2,23 +2,23 @@
 !include <C4/C4_Component>
 !pragma layout smetana
 
-title C4 · Компоненты · Случайное фото собаки · Целевое состояние
+title C4 · Компоненты · Случайное фото собаки
 
 System_Ext(telegram, "Telegram", "Принимает ответы бота и загружает фото по ссылке.")
 System_Ext(dogs, "Dog CEO", "Предоставляет фотографии собак.")
 
-Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
+Container_Boundary(backend, "telegram-webhook · Supabase Edge Function") {
     Boundary(presentation, "presentation") {
-        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Распознаёт /dog с учётом общих правил команд Telegram. Игнорирует текст после команды.")
-        Component(dogPresenter, "dogPresenter", "JavaScript", "Оформляет сообщения об ошибках получения и отправки фото.")
+        Component(telegramWebhookRouter, "dispatchCommand", "TypeScript", "Распознаёт /dog с учётом общих правил команд Telegram. Игнорирует текст после команды.")
+        Component(dogPresenter, "dogPresenter", "TypeScript", "Оформляет сообщения об ошибках получения и отправки фото.")
     }
     Boundary(application, "application") {
-        Component(dogUseCase, "dogUseCase", "JavaScript", "Запрашивает ссылку и отправляет фото без подписи. При ошибке получения или отправки пытается отправить текст.")
-        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Передаёт ответ адаптеру Telegram.")
+        Component(dogUseCase, "dogUseCase", "TypeScript", "Запрашивает ссылку и отправляет фото без подписи. При ошибке получения или отправки пытается отправить текст.")
+        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "TypeScript", "Передаёт ответ адаптеру Telegram.")
     }
     Boundary(adapters, "adapters") {
-        Component(dogApiClient, "dogApiClient", "JavaScript", "Проверяет ответ Dog CEO и возвращает HTTPS-ссылку на случайное фото.")
-        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Отправляет фото или текст через Bot API и проверяет подтверждение отправки.")
+        Component(dogApiClient, "dogApiClient", "TypeScript", "Проверяет ответ Dog CEO и возвращает HTTPS-ссылку на случайное фото.")
+        Component(telegramApiClient, "telegramApiClient", "TypeScript", "Отправляет фото или текст через Bot API и проверяет подтверждение отправки.")
     }
 }
 

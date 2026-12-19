@@ -14,7 +14,7 @@ alt Основной сценарий — пересчёт по доступно
         Разряды тысяч отделяются запятой.
         Дата курса может отличаться от сегодняшней.
     end note
-else Исходная и целевая валюты совпадают
+else Валюты совпадают и Frankfurter вернул курс 1
     user -> bot : Отправляет /convert 100 USD USD
     activate bot
     bot --> user : Показывает 100 USD и курс 1 USD = 1 USD
@@ -27,7 +27,7 @@ else Параметры пропущены или введены в неверн
 else Валюта неизвестна
     user -> bot : Отправляет /convert 100 USD XXX
     activate bot
-    bot --> user : "❌ Не знаю такую валюту (…).\nФормат: /convert <сумма> <из валюты> <в валюту>\nНапример: /convert 100 USD EUR"
+    bot --> user : "❌ Не знаю такую валюту (XXX).\nФормат: /convert <сумма> <из валюты> <в валюту>\nНапример: /convert 100 USD EUR"
     deactivate bot
 else Курс временно недоступен
     user -> bot : Отправляет /convert 100 USD EUR

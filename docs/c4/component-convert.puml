@@ -7,18 +7,18 @@ title C4 · Компоненты · Конвертация валют
 System_Ext(telegram, "Telegram", "Принимает ответы бота.")
 System_Ext(rates, "Frankfurter", "Публикует курсы валют.")
 
-Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
+Container_Boundary(backend, "telegram-webhook · Supabase Edge Function") {
     Boundary(presentation, "presentation") {
-        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Разбирает команду Telegram.")
-        Component(convertPresenter, "convertPresenter", "JavaScript", "Оформляет сумму, курс, дату и подсказки.")
+        Component(telegramWebhookRouter, "dispatchCommand", "TypeScript", "Разбирает команду Telegram.")
+        Component(convertPresenter, "convertPresenter", "TypeScript", "Оформляет сумму, курс, дату и подсказки.")
     }
     Boundary(application, "application") {
-        Component(convertUseCase, "convertUseCase", "JavaScript", "Проверяет параметры, запрашивает курс и вычисляет результат.")
-        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Передаёт ответ адаптеру Telegram.")
+        Component(convertUseCase, "convertUseCase", "TypeScript", "Проверяет параметры, запрашивает курс и вычисляет результат.")
+        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "TypeScript", "Передаёт ответ адаптеру Telegram.")
     }
     Boundary(adapters, "adapters") {
-        Component(frankfurterApiClient, "frankfurterApiClient", "JavaScript", "Получает курс и сообщает об ошибках Frankfurter.")
-        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Узнаёт имя бота и добавляет ссылку на черновик к текстовому ответу.")
+        Component(frankfurterApiClient, "frankfurterApiClient", "TypeScript", "Получает курс и сообщает об ошибках Frankfurter.")
+        Component(telegramApiClient, "telegramApiClient", "TypeScript", "Узнаёт имя бота и добавляет ссылку на черновик к текстовому ответу.")
     }
 }
 

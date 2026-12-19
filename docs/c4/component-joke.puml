@@ -2,23 +2,23 @@
 !include <C4/C4_Component>
 !pragma layout smetana
 
-title C4 · Компоненты · Случайная шутка · Целевое состояние
+title C4 · Компоненты · Случайная шутка
 
 System_Ext(telegram, "Telegram", "Принимает текстовые ответы бота.")
 System_Ext(jokes, "JokeAPI", "Предоставляет случайные шутки.")
 
-Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
+Container_Boundary(backend, "telegram-webhook · Supabase Edge Function") {
     Boundary(presentation, "presentation") {
-        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Распознаёт /joke и разбирает аргументы.")
-        Component(jokePresenter, "jokePresenter", "JavaScript", "Оформляет шутку из одной или двух частей, подсказку со списком тем и сообщения об ошибках.")
+        Component(telegramWebhookRouter, "dispatchCommand", "TypeScript", "Распознаёт /joke и разбирает аргументы.")
+        Component(jokePresenter, "jokePresenter", "TypeScript", "Оформляет шутку из одной или двух частей, подсказку со списком тем и сообщения об ошибках.")
     }
     Boundary(application, "application") {
-        Component(jokeUseCase, "jokeUseCase", "JavaScript", "Проверяет формат и тему до запроса к JokeAPI. Выбирает Any для /joke и /joke any и определяет ответ.")
-        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Передаёт ответ адаптеру Telegram.")
+        Component(jokeUseCase, "jokeUseCase", "TypeScript", "Проверяет формат и тему до запроса к JokeAPI. Выбирает Any для /joke и /joke any и определяет ответ.")
+        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "TypeScript", "Передаёт ответ адаптеру Telegram.")
     }
     Boundary(adapters, "adapters") {
-        Component(jokeApiClient, "jokeApiClient", "JavaScript", "Разбирает и проверяет ответ. Распознаёт отсутствие шуток по error=true, internalError=false и коду 106 до общей обработки HTTP-ошибок.")
-        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Узнаёт имя бота и добавляет ссылку на черновик к текстовому ответу.")
+        Component(jokeApiClient, "jokeApiClient", "TypeScript", "Разбирает и проверяет ответ. Распознаёт отсутствие шуток по error=true, internalError=false и коду 106 до общей обработки HTTP-ошибок.")
+        Component(telegramApiClient, "telegramApiClient", "TypeScript", "Узнаёт имя бота и добавляет ссылку на черновик к текстовому ответу.")
     }
 }
 

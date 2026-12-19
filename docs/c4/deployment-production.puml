@@ -2,7 +2,7 @@
 !include <C4/C4_Deployment>
 !pragma layout smetana
 
-title C4 · Развёртывание · Продакшен на Render · Целевое состояние
+title C4 · Развёртывание · Рабочий проект Supabase
 
 Deployment_Node(telegramCloud, "Облако Telegram") {
     Container_Ext(telegram, "Telegram Bot API", "Управляемый сервис", "Доставляет обновления на зарегистрированный URL и принимает вызовы Bot API.")
@@ -13,16 +13,19 @@ System_Ext(rates, "Frankfurter", "api.frankfurter.dev")
 System_Ext(jokes, "JokeAPI", "v2.jokeapi.dev")
 System_Ext(dogs, "Dog CEO", "dog.ceo и images.dog.ceo")
 
-Deployment_Node(render, "Render", "Облачная платформа") {
-    Deployment_Node(ingress, "Публичный HTTPS-адрес", "Render")
-    Deployment_Node(webService, "ask-me-bot", "Render Web Service · Node.js 24") {
-        Container(backend, "HTTP-бэкенд", "Node.js, Hono", "Обрабатывает обновления Telegram и отправляет ответы.")
-    }
+Deployment_Node(platform, "Supabase · рабочий проект", "Supabase Edge Runtime") {
+    Container(setup, "set-webhook", "TypeScript", "Регистрирует адрес из PUBLIC_URL и секрет.")
+    Container(backend, "telegram-webhook", "TypeScript", "Проверяет секрет и запускает команды.")
 }
 
-Rel(telegram, ingress, "Доставляет POST /telegram/webhook", "HTTPS")
-Rel(ingress, backend, "Передаёт вебхук в HTTP-бэкенд")
-Rel(backend, telegram, "Регистрирует вебхук и меню команд, отправляет текст и фото", "Исходящий HTTPS")
+Person(operator, "Разработчик")
+System_Ext(ingress, "Публичный адрес", "HTTPS · домен проекта")
+Rel(operator, ingress, "Вызывает set-webhook", "HTTPS")
+Rel(telegram, ingress, "Доставляет обновления", "HTTPS")
+Rel(ingress, setup, "/functions/v1/set-webhook")
+Rel(ingress, backend, "POST /functions/v1/telegram-webhook")
+Rel(setup, telegram, "Регистрирует адрес", "setWebhook")
+Rel(backend, telegram, "Отправляет текст и фото", "HTTPS")
 Rel(backend, weather, "Запрашивает текущую погоду", "Исходящий HTTPS")
 Rel(backend, rates, "Запрашивает курс", "Исходящий HTTPS")
 Rel(backend, jokes, "Запрашивает шутку в безопасном режиме", "Исходящий HTTPS")

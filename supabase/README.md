@@ -1,7 +1,9 @@
-# Supabase
+# Telegram-бот
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+[Настройка, регистрация вебхука и команды](../docs/README.md)
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
+- [set-webhook](functions/set-webhook/index.ts) регистрирует публичный адрес в Telegram.
+- [telegram-webhook](functions/telegram-webhook/index.ts) проверяет секрет и обрабатывает сообщения.
+- [src](src/) содержит сценарии команд, форматирование ответов и интеграции с API.
 
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+Переменные окружения читает [config.ts](src/config.ts). Локальные секреты храните в `functions/.env` вне Git.
