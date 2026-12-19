@@ -438,12 +438,6 @@
     "set-webhook": {
       "verify_jwt": false
     },
-    "hello-world": {
-      "verify_jwt": false
-    },
-    "ping-pong": {
-      "verify_jwt": false
-    },
     "telegram-webhook": {
       "verify_jwt": false
     }
