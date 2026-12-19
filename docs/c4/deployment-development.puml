@@ -19,6 +19,7 @@ Deployment_Node(workstation, "Компьютер разработчика") {
     Deployment_Node(stack, "Локальный стек Supabase") {
         Container(gateway, "API Gateway", "HTTP · 127.0.0.1:54321", "Направляет запросы к Edge Functions.")
         Deployment_Node(runtime, "Edge Runtime") {
+            Container(health, "health", "TypeScript", "Возвращает HTTP 200 и статус ok в JSON.")
             Container(setup, "set-webhook", "TypeScript", "Формирует адрес вебхука из PUBLIC_URL.")
             Container(backend, "telegram-webhook", "TypeScript", "Проверяет секрет и вызывает dispatchCommand.")
         }
@@ -26,7 +27,8 @@ Deployment_Node(workstation, "Компьютер разработчика") {
 }
 
 Person(dev, "Разработчик")
-Rel(dev, gateway, "Запускает регистрацию локально", "HTTP")
+Rel(dev, gateway, "Проверяет доступность и запускает регистрацию", "HTTP")
+Rel(gateway, health, "GET /functions/v1/health")
 Rel(gateway, setup, "/functions/v1/set-webhook")
 Rel(setup, telegram, "Регистрирует публичный URL туннеля и секрет", "HTTPS · setWebhook")
 Rel(telegram, cloudflare, "Доставляет обновления", "HTTPS POST")

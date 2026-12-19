@@ -14,14 +14,16 @@ System_Ext(jokes, "JokeAPI", "v2.jokeapi.dev")
 System_Ext(dogs, "Dog CEO", "dog.ceo и images.dog.ceo")
 
 Deployment_Node(platform, "Supabase · рабочий проект", "Supabase Edge Runtime") {
+    Container(health, "health", "TypeScript", "Возвращает HTTP 200 и статус ok в JSON.")
     Container(setup, "set-webhook", "TypeScript", "Регистрирует адрес из PUBLIC_URL и секрет.")
     Container(backend, "telegram-webhook", "TypeScript", "Проверяет секрет и запускает команды.")
 }
 
 Person(operator, "Разработчик")
 System_Ext(ingress, "Публичный адрес", "HTTPS · домен проекта")
-Rel(operator, ingress, "Вызывает set-webhook", "HTTPS")
+Rel(operator, ingress, "Проверяет доступность и запускает регистрацию", "HTTPS")
 Rel(telegram, ingress, "Доставляет обновления", "HTTPS")
+Rel(ingress, health, "GET /functions/v1/health")
 Rel(ingress, setup, "/functions/v1/set-webhook")
 Rel(ingress, backend, "POST /functions/v1/telegram-webhook")
 Rel(setup, telegram, "Регистрирует адрес", "setWebhook")

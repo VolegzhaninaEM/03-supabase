@@ -6,6 +6,7 @@ title C4 · Контейнеры · Telegram-бот
 LAYOUT_LEFT_RIGHT()
 skinparam ranksep 95
 
+Person(operator, "Разработчик")
 System_Boundary(telegram, "Telegram") {
     Container_Ext(telegramWebhook, "Доставка обновлений", "Вебхук", "Отправляет сообщения пользователей в бэкенд.")
     Container_Ext(telegramApi, "Telegram Bot API", "HTTP API", "Принимает запросы на регистрацию и отправку ответов.")
@@ -16,10 +17,13 @@ System_Ext(jokes, "JokeAPI", "Возвращает случайную шутку
 System_Ext(dogs, "Dog CEO", "Возвращает ссылки на фото и отдаёт изображения.")
 
 System_Boundary(bot, "Telegram-бот") {
+    Container(health, "health", "Supabase Edge Function", "Возвращает HTTP 200 и статус ok в JSON без обращения к внешним сервисам.")
     Container(setup, "set-webhook", "Supabase Edge Function", "Формирует адрес из PUBLIC_URL.")
     Container(backend, "telegram-webhook", "Supabase Edge Function", "Обрабатывает команды, отправляет текстовые ответы, в том числе шутки, и фото собак.")
 }
 
+Rel(operator, health, "Проверяет доступность", "GET /functions/v1/health")
+Rel(operator, setup, "Запускает регистрацию вебхука", "HTTPS")
 Rel(setup, telegramApi, "Регистрирует адрес и секрет", "setWebhook")
 Rel(telegramWebhook, backend, "Доставляет обновления", "HTTPS, POST /functions/v1/telegram-webhook")
 Rel(backend, telegramApi, "Запрашивает имя бота и отправляет ответы", "HTTPS, JSON")

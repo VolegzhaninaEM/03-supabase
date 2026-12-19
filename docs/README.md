@@ -1,6 +1,10 @@
 # Telegram-бот на Supabase Edge Functions
 
-Бот отвечает на команды в чате. Две функции на TypeScript работают независимо. [set-webhook](../supabase/functions/set-webhook/index.ts) сообщает Telegram адрес доставки. [telegram-webhook](../supabase/functions/telegram-webhook/index.ts) принимает обновления и запускает команды. Регистрация не выполняется при запуске обработчика.
+В проекте три Edge Functions на TypeScript.
+
+- [health](../supabase/functions/health/index.ts) отвечает HTTP 200 и `{"status":"ok"}` без авторизации, секретов и обращений к внешним сервисам. Этот ответ подтверждает доступность функции. Для проверки доставки сообщений отправьте боту `/start`.
+- [set-webhook](../supabase/functions/set-webhook/index.ts) регистрирует в Telegram адрес для доставки обновлений.
+- [telegram-webhook](../supabase/functions/telegram-webhook/index.ts) принимает обновления и запускает команды. Регистрация вебхука выполняется отдельно.
 
 ## Настройка
 
@@ -66,7 +70,7 @@ openssl rand -hex 32
 - В `TELEGRAM_WEBHOOK_SECRET` вставьте вывод OpenSSL. Этот секрет достаточно создать один раз.
 - Оставьте `PUBLIC_URL` пустым. При запуске скрипт сам запишет адрес туннеля.
 
-Сохраните файл. Git игнорирует его. Для проверки через `/start` ключ погоды не нужен. Для `/weather` раскомментируйте `WEATHER_API_KEY` и укажите ключ [WeatherAPI](https://www.weatherapi.com/).
+Сохраните файл. Git игнорирует его. Для проверки через `/start` ключ погоды не нужен. Для `/weather` укажите в `WEATHER_API_KEY` ключ [WeatherAPI](https://www.weatherapi.com/).
 
 ### 3. Запустите бота и проверьте ответ
 
@@ -107,19 +111,32 @@ deno task dev:start
 docker ps --filter name=03-supabase --format '{{.Names}}  {{.Status}}'
 ```
 
-Ожидаются семь контейнеров. PostgreSQL (`db`) нужен локальному стеку CLI, Kong (`kong`) принимает запросы на порту 54321, Edge Runtime (`edge_runtime`) выполняет обе функции. [Studio](http://127.0.0.1:54323) предоставляет панель управления, а [postgres-meta](https://github.com/supabase/supabase/blob/master/docker/CONFIG.md) позволяет ей читать структуру базы. Vector собирает логи и передаёт их в Logflare (`analytics`). После проверки бота откройте в Studio раздел Logs и выберите Edge Functions.
+Ожидаются семь контейнеров. PostgreSQL (`db`) нужен локальному стеку CLI, Kong (`kong`) принимает запросы на порту 54321, Edge Runtime (`edge_runtime`) выполняет все три функции. [Studio](http://127.0.0.1:54323) предоставляет панель управления, а [postgres-meta](https://github.com/supabase/supabase/blob/master/docker/CONFIG.md) позволяет ей читать структуру базы. Vector собирает логи и передаёт их в Logflare (`analytics`). После проверки бота откройте в Studio раздел Logs и выберите Edge Functions.
 
 При первом запуске дождитесь загрузки образов. [Supabase CLI загружает окружение функций при старте](https://supabase.com/docs/guides/functions/secrets), поэтому отдельно запускать `supabase functions serve` не требуется.
 
-Проверьте обработчик без отправки сообщения в Telegram.
+Для локальной проверки `health` достаточно запустить `deno task dev:up`. Туннель и регистрация вебхука не требуются.
+
+```sh
+curl -i http://127.0.0.1:54321/functions/v1/health
+```
+
+Ожидается HTTP 200 с телом `{"status":"ok"}`.
+
+Чтобы отдельно проверить защиту обработчика Telegram, выполните запрос без секретного заголовка.
 
 ```sh
 curl -i -X POST http://127.0.0.1:54321/functions/v1/telegram-webhook
 ```
 
-Ожидается **403 Forbidden**. Запрос специально отправлен без секретного заголовка. Ответ 503 с текстом `Webhook unavailable` означает, что функция не получила токен или корректный секрет. Проверьте файл и перезапустите стек.
+Ожидается **403 Forbidden**. Ответ 503 с текстом `Webhook unavailable` означает, что функция не получила токен или корректный секрет. Проверьте файл и перезапустите стек.
 
 Если Telegram не может разрешить имя `*.trycloudflare.com`, функция регистрации запрашивает IPv4 у Cloudflare DNS и повторяет запрос с [параметром ip_address](https://core.telegram.org/bots/api#setwebhook). HTTPS-адрес вебхука сохраняется.
+
+При HTTP 429 от Telegram повторные запросы выполняются в два этапа.
+
+1. Если `parameters.retry_after` указывает от 1 до 10 секунд, `set-webhook` ждёт указанное время. Для Quick Tunnel функция заново запрашивает IPv4 перед повтором. За один вызов допускаются два таких повтора.
+2. Если Telegram требует более долгой паузы или повторы исчерпаны, функция возвращает HTTP 429 с полем `retry_after` и заголовком `Retry-After`. Скрипт `dev:start` ждёт указанное число секунд перед следующей попыткой. Если пауза превышает 60 секунд или выполнены все 15 попыток, скрипт завершает работу с ошибкой. Повторите запуск после указанной паузы.
 
 Лог фонового туннеля находится в `supabase/.temp/tunnel.log`. Для просмотра логов функций выполните следующую команду. Ctrl+C завершит просмотр.
 
@@ -139,17 +156,26 @@ deno task dev:down
 
 ## Регистрация и проверка в облачном проекте Supabase
 
-1. Разверните обе функции в одном проекте с настройками из [config.jsonc](../supabase/config.jsonc).
-2. Убедитесь, что адрес обработчика доступен. Для регистрации выполните команду ниже, задав в терминале тот же `PUBLIC_URL`, что и в окружении функции.
-3. Проверьте поля `webhook` и `result.ok` в ответе. Отправьте боту `/start` и проверьте приветствие. Повторите регистрацию при смене адреса или секрета.
+Разверните `health`, `set-webhook` и `telegram-webhook` в одном проекте с настройками из [config.jsonc](../supabase/config.jsonc). Для облачного бота используйте отдельный токен. Укажите в секретах проекта `PUBLIC_URL` с HTTPS-адресом проекта Supabase.
+
+Для проверки задайте тот же адрес в терминале, заменив `<project-ref>` на идентификатор проекта.
+
+```sh
+export PUBLIC_URL="https://<project-ref>.supabase.co"
+curl -i "${PUBLIC_URL%/}/functions/v1/health"
+```
+
+После ответа HTTP 200 с телом `{"status":"ok"}` зарегистрируйте вебхук.
 
 ```sh
 curl -fsS -X POST "${PUBLIC_URL%/}/functions/v1/set-webhook"
 ```
 
-**Регистрация публична.** Обе функции используют `withSupabase({ auth: "none" })` и `verify_jwt: false`. У `set-webhook` нет проверки вызывающего или ограничения на однократный запуск. Любой, кто знает адрес, может повторить запрос. Адрес назначения берётся из окружения функции. Перед публичной эксплуатацией ограничьте доступ к регистрации.
+Проверьте, что `result.ok` равен `true`, а `webhook` содержит адрес проекта с путём `/functions/v1/telegram-webhook`. Отправьте боту `/start` и проверьте приветствие. Повторите регистрацию при смене адреса, токена или секрета.
 
-Функция вызывает только `setWebhook`, передаёт `secret_token`, записывает адрес и результат в журнал и возвращает `{ webhook, result }`. Команды для подсказок заданы в [bot-command-menu.ts](../supabase/src/presentation/bot-command-menu.ts). Вызов `setMyCommands` в этот процесс не входит.
+**Регистрация публична.** Для всех трёх функций задано `verify_jwt: false`. Функции `set-webhook` и `telegram-webhook` используют `withSupabase({ auth: "none" })`. У `set-webhook` нет проверки вызывающего или ограничения на однократный запуск. Любой, кто знает адрес, может повторить запрос. Адрес назначения берётся из окружения функции. Перед публичной эксплуатацией ограничьте доступ к регистрации.
+
+При регистрации функция вызывает метод Telegram `setWebhook` с параметром `secret_token`. При успехе она записывает адрес и результат в журнал и возвращает `{ webhook, result }`. Команды для подсказок заданы в [bot-command-menu.ts](../supabase/src/presentation/bot-command-menu.ts). Вызов `setMyCommands` в этот процесс не входит.
 
 ## Приём обновлений
 
@@ -188,7 +214,7 @@ curl -i -X POST "${PUBLIC_URL%/}/functions/v1/telegram-webhook" -d '{}'
 
 - [Контекст](c4/context.puml) и [контейнеры](c4/container.puml) показывают внешние сервисы и границы функций.
 - [Компоненты](c4/component.puml) показывают путь от обработчика через `presentation`, `application` и `adapters` к Telegram. [Приветствие и подсказка](c4/component-simple-replies.puml) обходятся без запросов к поставщикам данных.
-- [Локальная разработка](c4/deployment-development.puml) и [рабочее окружение](c4/deployment-production.puml) используют одни и те же Edge Functions. При разработке входящие запросы проходят через Cloudflare Tunnel.
+- [Локальная разработка](c4/deployment-development.puml) и [рабочее окружение](c4/deployment-production.puml) используют одни и те же Edge Functions. При локальной разработке Telegram доставляет обновления через Cloudflare Tunnel. Разработчик может обращаться к локальному шлюзу напрямую.
 - [Пример диалога](telegram-dialog.png) иллюстрирует работу в чате.
 
 Из корня репозитория выполните проверку типов и линтер.
