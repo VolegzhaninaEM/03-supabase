@@ -22,7 +22,14 @@ async function getDraftMarkup(apiUrl: string, draft: Draft) {
 
 export const validWebhookSecret = /^[A-Za-z0-9_-]{1,256}$/.test(config.telegramWebhookSecret ?? "");
 
-export class TelegramSettingError extends Error {}
+export class TelegramSettingError extends Error {
+  readonly retryAfter?: number;
+
+  constructor(message: string, retryAfter?: number) {
+    super(message);
+    this.retryAfter = retryAfter;
+  }
+}
 
 async function resolveTunnelIPv4(host: string): Promise<string> {
   const response = await fetch(`https://cloudflare-dns.com/dns-query?name=${host}&type=A`, {
@@ -54,7 +61,11 @@ async function registerSetting(apiUrl: string, method: "setWebhook" | "setMyComm
     for (const secret of [config.telegramToken, config.telegramWebhookSecret]) {
       if (secret) reason = reason.replaceAll(secret, "[redacted]");
     }
-    throw new TelegramSettingError(`Telegram ${method} (HTTP ${response.status}): ${reason.slice(0, 300)}`);
+    const seconds = result?.parameters?.retry_after;
+    const retryAfter = response.status === 429 && Number.isSafeInteger(seconds) && seconds > 0
+      ? seconds
+      : undefined;
+    throw new TelegramSettingError(`Telegram ${method} (HTTP ${response.status}): ${reason.slice(0, 300)}`, retryAfter);
   }
   return result;
 }
@@ -64,17 +75,32 @@ export const telegramApiClient = {
 
   async setWebhook(webhookUrl: string) {
     if (!validWebhookSecret) throw new Error("Invalid TELEGRAM_WEBHOOK_SECRET");
-    const payload = { url: webhookUrl, secret_token: config.telegramWebhookSecret };
-    try {
-      return await registerSetting(this.apiUrl, "setWebhook", payload);
-    } catch (error) {
-      const host = new URL(webhookUrl).hostname;
-      if (!(error instanceof TelegramSettingError) || !/failed to resolve host/i.test(error.message) ||
-        !/^[a-z0-9-]+\.trycloudflare\.com$/.test(host)) throw error;
-
-      // Keep the hostname for TLS when Telegram cannot resolve a new Quick Tunnel.
-      const ip_address = await resolveTunnelIPv4(host);
-      return await registerSetting(this.apiUrl, "setWebhook", { ...payload, ip_address });
+    const host = new URL(webhookUrl).hostname;
+    const quickTunnel = /^[a-z0-9-]+\.trycloudflare\.com$/.test(host);
+    let ipAddress: string | undefined;
+    let rateLimitRetries = 0;
+    while (true) {
+      try {
+        return await registerSetting(this.apiUrl, "setWebhook", {
+          url: webhookUrl,
+          secret_token: config.telegramWebhookSecret,
+          ip_address: ipAddress,
+        });
+      } catch (error) {
+        if (!(error instanceof TelegramSettingError)) throw error;
+        const seconds = error.retryAfter;
+        if (seconds !== undefined) {
+          // Leave long waits to the CLI instead of holding the Edge Function open.
+          if (rateLimitRetries >= 2 || seconds > 10) throw error;
+          rateLimitRetries++;
+          await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+          if (!quickTunnel) continue;
+        } else if (!quickTunnel || ipAddress || !/failed to resolve host/i.test(error.message)) {
+          throw error;
+        }
+        // Refresh the tunnel IP after waiting, keeping the HTTPS hostname intact.
+        ipAddress = await resolveTunnelIPv4(host);
+      }
     }
   },
 

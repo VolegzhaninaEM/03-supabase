@@ -18,6 +18,12 @@ export default {
     } catch (error) {
       const message = error instanceof TelegramSettingError ? error.message : "Telegram API request failed";
       console.error(message);
+      if (error instanceof TelegramSettingError && error.retryAfter !== undefined) {
+        return Response.json({ message, retry_after: error.retryAfter }, {
+          status: 429,
+          headers: { "Retry-After": String(error.retryAfter) },
+        });
+      }
       return Response.json({ message }, { status: 502 });
     }
   }),

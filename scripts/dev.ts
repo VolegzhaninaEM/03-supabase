@@ -92,6 +92,7 @@ async function isStackUp(): Promise<boolean> {
 async function registerWebhook(): Promise<void> {
 	let lastError = "no response";
 	for (let attempt = 1; attempt <= WEBHOOK_ATTEMPTS; attempt++) {
+		let delayMs = WEBHOOK_RETRY_DELAY_MS;
 		try {
 			const {code, stdout} = await new Deno.Command("deno", {args: ["task", "dev:webhook"], stdout: "piped", stderr: "null"}).output();
 			if (code !== 0) throw new Error(`dev:webhook exited with code ${code}`);
@@ -107,12 +108,15 @@ async function registerWebhook(): Promise<void> {
 				return;
 			}
 			lastError = body?.result?.description ?? body?.message ?? "unexpected response";
+			if (Number.isSafeInteger(body?.retry_after) && body.retry_after > 0) {
+				delayMs = body.retry_after * 1000;
+			}
 		} catch (error) {
 			lastError = String(error);
 		}
-		if (attempt === WEBHOOK_ATTEMPTS) break;
-		console.log(`    attempt ${attempt}/${WEBHOOK_ATTEMPTS} failed (${lastError}), retrying...`);
-		await sleep(WEBHOOK_RETRY_DELAY_MS);
+		if (attempt === WEBHOOK_ATTEMPTS || delayMs > 60_000) break;
+		console.log(`    attempt ${attempt}/${WEBHOOK_ATTEMPTS} failed (${lastError}), retrying in ${delayMs / 1000}s...`);
+		await sleep(delayMs);
 	}
 	throw new Error(`Webhook was not registered: ${lastError}`);
 }
