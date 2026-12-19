@@ -4,7 +4,7 @@
     "dev:start": "supabase start -x gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,supavisor",
     "dev:stop": "supabase stop",
     "dev:reset": "supabase stop --no-backup",
-    "dev:restart": "deno task stop && deno task start",
+    "dev:restart": "deno task dev:stop && deno task dev:start",
     "dev:set-webhook": "curl -fsS -X POST http://127.0.0.1:54321/functions/v1/set-webhook",
     "status": "supabase status",
     "logs": "docker logs --tail 50 -f supabase_edge_runtime_03-supabase"
