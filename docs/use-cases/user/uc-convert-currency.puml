@@ -1,0 +1,54 @@
+@startuml UC_ConvertCurrency
+title Сценарий — Конвертация валют
+
+actor "Пользователь" as user
+participant "Telegram-бот" as bot
+
+alt Основной сценарий — пересчёт по доступному курсу
+    user -> bot : Отправляет /convert 100 USD EUR
+    activate bot
+    bot --> user : "💱 100 USD = 89.318 EUR\nКурс на 2026-11-10: 1 USD = 0.89318 EUR"
+    deactivate bot
+    note right of bot
+        В результате до четырёх знаков после точки.
+        Разряды тысяч отделяются запятой.
+        Дата курса может отличаться от сегодняшней.
+    end note
+else Исходная и целевая валюты совпадают
+    user -> bot : Отправляет /convert 100 USD USD
+    activate bot
+    bot --> user : Показывает 100 USD и курс 1 USD = 1 USD
+    deactivate bot
+else Параметры пропущены или введены в неверном формате
+    user -> bot : Отправляет /convert abc USD EUR
+    activate bot
+    bot --> user : "🤔 Не понял запрос.\nФормат: /convert <сумма> <из валюты> <в валюту>\nНапример: /convert 100 USD EUR"
+    deactivate bot
+else Валюта неизвестна
+    user -> bot : Отправляет /convert 100 USD XXX
+    activate bot
+    bot --> user : "❌ Не знаю такую валюту (…).\nФормат: /convert <сумма> <из валюты> <в валюту>\nНапример: /convert 100 USD EUR"
+    deactivate bot
+else Курс временно недоступен
+    user -> bot : Отправляет /convert 100 USD EUR
+    activate bot
+    bot --> user : "⚠️ Сервис курсов сейчас недоступен, попробуй позже."
+    deactivate bot
+end
+
+note right of bot
+    Сумма должна быть больше нуля. Дробную часть
+    можно отделить точкой или запятой.
+    Коды валют принимаются в любом регистре.
+    Например, в группе работает /convert@MyBot 12,5 EUR RUB.
+end note
+
+opt Пользователь отправил /convert без аргументов в личном чате и получил кнопку
+    note right of bot
+        К ответу добавлена кнопка «Заполнить команду».
+    end note
+    user -> user : Нажимает кнопку и получает /convert 100 USD EUR в поле ввода
+    user -> bot : Отправляет отредактированную команду
+end
+
+@enduml

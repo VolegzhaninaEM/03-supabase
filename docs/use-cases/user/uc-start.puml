@@ -1,0 +1,16 @@
+@startuml UC_Start
+title Сценарий — Знакомство с ботом
+
+actor "Пользователь" as user
+participant "Telegram-бот" as bot
+
+user -> bot : Отправляет /start
+activate bot
+alt В профиле указано имя
+    bot --> user : "👋 Привет, Аня! Я умею конвертировать валюты, показывать погоду, шутить и присылать фото собак.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog"
+else В профиле нет имени
+    bot --> user : "👋 Привет! Я умею конвертировать валюты, показывать погоду, шутить и присылать фото собак.\nПопробуй, например:\n/convert 100 USD EUR\n/weather Минск\n/joke programming\n/dog"
+end
+deactivate bot
+
+@enduml

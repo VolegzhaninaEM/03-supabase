@@ -1,0 +1,38 @@
+@startuml
+!include <C4/C4_Component>
+!pragma layout smetana
+
+title C4 · Компоненты · Приветствие и подсказка · Целевое состояние
+
+System_Ext(telegram, "Telegram", "Принимает ответы бота.")
+
+Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
+    Boundary(presentation, "presentation") {
+        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Разбирает команду Telegram.")
+        Component(startPresenter, "startPresenter", "JavaScript", "Оформляет приветствие.")
+        Component(unknownCommandPresenter, "unknownCommandPresenter", "JavaScript", "Оформляет подсказку.")
+        Component(botCommandMenu, "bot-command-menu.mjs", "JavaScript", "Предоставляет описания и примеры команд.")
+    }
+    Boundary(application, "application") {
+        Component(startUseCase, "startUseCase", "JavaScript", "Отправляет приветствие.")
+        Component(unknownCommandUseCase, "unknownCommandUseCase", "JavaScript", "Отправляет подсказку.")
+        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Передаёт ответ адаптеру Telegram.")
+    }
+    Boundary(adapters, "adapters") {
+        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Отправляет ответ через Bot API.")
+    }
+}
+
+Rel(telegramWebhookRouter, startUseCase, "Передаёт chatId и имя")
+Rel(telegramWebhookRouter, unknownCommandUseCase, "Передаёт chatId")
+Rel(startUseCase, startPresenter, "Получает текст приветствия")
+Rel(unknownCommandUseCase, unknownCommandPresenter, "Получает текст подсказки")
+Rel(startPresenter, botCommandMenu, "Берёт примеры команд")
+Rel(unknownCommandPresenter, botCommandMenu, "Берёт описания, параметры и примеры команд")
+Rel(startUseCase, telegramDeliveryUseCase, "Передаёт получателя и ответ")
+Rel(unknownCommandUseCase, telegramDeliveryUseCase, "Передаёт получателя и ответ")
+Rel(telegramDeliveryUseCase, telegramApiClient, "Передаёт сообщение")
+Rel(telegramApiClient, telegram, "Отправляет сообщение", "POST /sendMessage")
+
+SHOW_LEGEND()
+@enduml

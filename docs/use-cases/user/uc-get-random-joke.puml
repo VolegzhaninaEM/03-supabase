@@ -1,0 +1,44 @@
+@startuml UC_GetRandomJoke
+title Сценарий — Случайная шутка
+
+actor "Пользователь" as user
+participant "Telegram-бот" as bot
+
+user -> bot : Отправляет /joke, /joke any или /joke <категория>
+activate bot
+
+note right of bot
+    /joke и /joke any запрашивают шутку на любую тему.
+    Допустимые категории:
+    misc, programming, dark, pun, spooky, christmas.
+    Категория указывается одним словом в любом регистре.
+    В группе работает, например, /Joke@MyBot PROGRAMMING.
+    Бот присылает безопасные шутки на английском.
+end note
+
+alt Доступна шутка из одной части
+    bot --> user : Присылает 😄 и текст шутки
+else Доступна шутка из двух частей
+    bot --> user : "😄 What do you call a pile of kittens?\n\nA meowntain."
+else После категории есть лишние слова, например /joke programming please
+    bot --> user : "🤔 Не понял запрос.\nФормат: /joke или /joke <категория>\nНапример: /joke programming"
+else Категория неизвестна, например /joke foo
+    bot --> user : "❌ Не знаю категорию «foo».\nДоступные темы: misc, programming, dark, pun, spooky, christmas.\nФормат: /joke или /joke <категория>\nНапример: /joke programming"
+else В выбранной категории нет безопасных шуток, например в programming
+    bot --> user : "❌ Не нашёл шуток в категории «programming».\nФормат: /joke или /joke <категория>\nНапример: /joke programming"
+else При выборе из любой категории подходящих шуток нет
+    bot --> user : "❌ Не нашёл подходящей шутки. Попробуй позже."
+else Шутки временно недоступны
+    bot --> user : "⚠️ Сервис шуток сейчас недоступен, попробуй позже."
+end
+deactivate bot
+
+opt Пользователь отправил /joke без аргументов в личном чате и получил кнопку
+    note right of bot
+        К ответу добавлена кнопка «Заполнить команду».
+    end note
+    user -> user : Нажимает кнопку и получает /joke programming в поле ввода
+    user -> bot : Отправляет отредактированную команду
+end
+
+@enduml

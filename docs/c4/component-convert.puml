@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Component>
+!pragma layout smetana
+
+title C4 · Компоненты · Конвертация валют
+
+System_Ext(telegram, "Telegram", "Принимает ответы бота.")
+System_Ext(rates, "Frankfurter", "Публикует курсы валют.")
+
+Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
+    Boundary(presentation, "presentation") {
+        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Разбирает команду Telegram.")
+        Component(convertPresenter, "convertPresenter", "JavaScript", "Оформляет сумму, курс, дату и подсказки.")
+    }
+    Boundary(application, "application") {
+        Component(convertUseCase, "convertUseCase", "JavaScript", "Проверяет параметры, запрашивает курс и вычисляет результат.")
+        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Передаёт ответ адаптеру Telegram.")
+    }
+    Boundary(adapters, "adapters") {
+        Component(frankfurterApiClient, "frankfurterApiClient", "JavaScript", "Получает курс и сообщает об ошибках Frankfurter.")
+        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Узнаёт имя бота и добавляет ссылку на черновик к текстовому ответу.")
+    }
+}
+
+Rel(telegramWebhookRouter, convertUseCase, "Передаёт chatId, сумму и коды валют отдельными полями и данные черновика при наличии")
+Rel(convertUseCase, frankfurterApiClient, "Получает курс и дату")
+Rel(frankfurterApiClient, rates, "Запрашивает курс", "GET /v2/rate/{base}/{quote}")
+Rel(convertUseCase, convertPresenter, "Получает текст результата")
+Rel(convertUseCase, telegramDeliveryUseCase, "Передаёт получателя, текст и необязательные данные черновика")
+Rel(telegramDeliveryUseCase, telegramApiClient, "Передаёт сообщение и данные черновика")
+Rel(telegramApiClient, telegram, "Узнаёт имя бота для ссылки и отправляет сообщение", "GET /getMe, POST /sendMessage")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+!include <C4/C4_Component>
+!pragma layout smetana
+
+title C4 · Компоненты · Случайное фото собаки · Целевое состояние
+
+System_Ext(telegram, "Telegram", "Принимает ответы бота и загружает фото по ссылке.")
+System_Ext(dogs, "Dog CEO", "Предоставляет фотографии собак.")
+
+Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
+    Boundary(presentation, "presentation") {
+        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Распознаёт /dog с учётом общих правил команд Telegram. Игнорирует текст после команды.")
+        Component(dogPresenter, "dogPresenter", "JavaScript", "Оформляет сообщения об ошибках получения и отправки фото.")
+    }
+    Boundary(application, "application") {
+        Component(dogUseCase, "dogUseCase", "JavaScript", "Запрашивает ссылку и отправляет фото без подписи. При ошибке получения или отправки пытается отправить текст.")
+        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Передаёт ответ адаптеру Telegram.")
+    }
+    Boundary(adapters, "adapters") {
+        Component(dogApiClient, "dogApiClient", "JavaScript", "Проверяет ответ Dog CEO и возвращает HTTPS-ссылку на случайное фото.")
+        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Отправляет фото или текст через Bot API и проверяет подтверждение отправки.")
+    }
+}
+
+Rel(telegramWebhookRouter, dogUseCase, "Передаёт chatId")
+Rel(dogUseCase, dogApiClient, "Получает ссылку на фото")
+Rel(dogUseCase, dogPresenter, "Получает текст для этапа, на котором произошёл сбой")
+Rel(dogUseCase, telegramDeliveryUseCase, "Отправляет фото без подписи или текст об ошибке в тот же чат")
+Rel(telegramDeliveryUseCase, telegramApiClient, "Передаёт ответ")
+Rel(dogApiClient, dogs, "Запрашивает ссылку", "GET /api/breeds/image/random")
+Rel(telegramApiClient, telegram, "Отправляет ссылку на фото или текст", "POST /sendPhoto или /sendMessage")
+Rel(telegram, dogs, "Загружает фото по ссылке", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

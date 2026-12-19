@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Component>
+!pragma layout smetana
+
+title C4 · Компоненты · Текущая погода
+
+System_Ext(telegram, "Telegram", "Принимает ответы бота.")
+System_Ext(weather, "WeatherAPI", "Публикует текущие погодные данные.")
+
+Container_Boundary(backend, "HTTP-бэкенд · Node.js / Hono") {
+    Boundary(presentation, "presentation") {
+        Component(telegramWebhookRouter, "telegramWebhookRouter", "JavaScript", "Разбирает команду Telegram.")
+        Component(weatherPresenter, "weatherPresenter", "JavaScript", "Оформляет данные о погоде и подсказки.")
+    }
+    Boundary(application, "application") {
+        Component(weatherUseCase, "weatherUseCase", "JavaScript", "Проверяет название города и выбирает ответ по результату запроса.")
+        Component(telegramDeliveryUseCase, "telegramDeliveryUseCase", "JavaScript", "Передаёт ответ адаптеру Telegram.")
+    }
+    Boundary(adapters, "adapters") {
+        Component(weatherApiClient, "weatherApiClient", "JavaScript", "Получает текущую погоду и распознаёт неизвестный город.")
+        Component(telegramApiClient, "telegramApiClient", "JavaScript", "Узнаёт имя бота и добавляет ссылку на черновик к текстовому ответу.")
+    }
+}
+
+Rel(telegramWebhookRouter, weatherUseCase, "Передаёт chatId и название города и данные черновика при наличии")
+Rel(weatherUseCase, weatherApiClient, "Получает текущую погоду")
+Rel(weatherApiClient, weather, "Запрашивает погоду", "GET /v1/current.json")
+Rel(weatherUseCase, weatherPresenter, "Получает текст ответа")
+Rel(weatherUseCase, telegramDeliveryUseCase, "Передаёт получателя, текст и необязательные данные черновика")
+Rel(telegramDeliveryUseCase, telegramApiClient, "Передаёт сообщение и данные черновика")
+Rel(telegramApiClient, telegram, "Узнаёт имя бота для ссылки и отправляет сообщение", "GET /getMe, POST /sendMessage")
+
+SHOW_LEGEND()
+@enduml
