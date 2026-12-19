@@ -435,7 +435,7 @@
     }
   },
   "functions": {
-    "telegram-register": {
+    "set-webhook": {
       "verify_jwt": false
     },
     "hello-world": {
